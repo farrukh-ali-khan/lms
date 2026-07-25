@@ -41,13 +41,11 @@ The goal was to build something recruiter-ready and technically honest: real aut
 ## Features
 
 ### 🌐 Public
-
 - Browsable course catalog with search, filtering, and pagination
 - Course detail pages with curriculum preview and reviews
 - Public certificate verification by certificate number
 
 ### 🎓 Student
-
 - Enroll in free courses instantly, or purchase paid courses via Stripe checkout (with coupon support)
 - Course player with per-lesson progress tracking and resumable playback
 - Quizzes with instant auto-grading (single-choice) and manual grading for open-ended answers
@@ -59,7 +57,6 @@ The goal was to build something recruiter-ready and technically honest: real aut
 - Editable personal profile
 
 ### 👨‍🏫 Teacher
-
 - Course builder: modules, lessons, and direct video upload
 - Quiz builder supporting multiple question types
 - Assignment creation with due dates and rubric-free grading + written feedback
@@ -69,7 +66,6 @@ The goal was to build something recruiter-ready and technically honest: real aut
 - Discussion participation and "pin best answer" moderation
 
 ### 🛠️ Admin
-
 - Dashboard analytics: total & monthly revenue, active students/teachers, completion rate, average quiz score
 - Full user management: view any user's profile, activity, and course involvement; change roles; activate/deactivate/delete accounts
 - View and moderate **every** course on the platform, regardless of which teacher owns it
@@ -78,7 +74,6 @@ The goal was to build something recruiter-ready and technically honest: real aut
 - Discussion moderation
 
 ### ⚙️ Platform-level
-
 - Dark / light theme toggle
 - JWT access tokens + per-device revocable refresh tokens (stored hashed in DB)
 - Role-based access control with a centralized permission matrix
@@ -91,33 +86,23 @@ The goal was to build something recruiter-ready and technically honest: real aut
 
 ## Tech Stack
 
-| Layer              | Technology                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| **Frontend**       | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, TanStack Query, React Hook Form + Zod |
-| **Backend**        | Node.js, Express 5, TypeScript, Prisma ORM                                                           |
-| **Database**       | PostgreSQL 16                                                                                        |
-| **Cache / Queue**  | Redis, BullMQ (email + certificate generation workers)                                               |
-| **Object Storage** | MinIO (S3-compatible — videos, certificates, assignment files)                                       |
-| **Auth**           | JWT (access + refresh), bcrypt, per-device session revocation                                        |
-| **Payments**       | Stripe (test mode), provider-abstracted for easy swapping                                            |
-| **Testing**        | Vitest + Supertest                                                                                   |
-| **Infra / DevOps** | Docker Compose (Postgres, Redis, MinIO, Mailhog), GitHub Actions CI, pnpm workspaces                 |
+| Layer | Technology |
+|---|---|
+| **Frontend** | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, TanStack Query, React Hook Form + Zod |
+| **Backend** | Node.js, Express 5, TypeScript, Prisma ORM |
+| **Database** | PostgreSQL 16 |
+| **Cache / Queue** | Redis, BullMQ (email + certificate generation workers) |
+| **Object Storage** | MinIO (S3-compatible — videos, certificates, assignment files) |
+| **Auth** | JWT (access + refresh), bcrypt, per-device session revocation |
+| **Payments** | Stripe (test mode), provider-abstracted for easy swapping |
+| **Testing** | Vitest + Supertest |
+| **Infra / DevOps** | Docker Compose (Postgres, Redis, MinIO, Mailhog), GitHub Actions CI, pnpm workspaces |
 
 ---
 
 ## Architecture
 
-```
-Browser (Next.js App Router)
-        │
-        ▼
- Express REST API ──► PostgreSQL (via Prisma)
-        │        ──► Redis (cache, sessions, BullMQ backend)
-        │        ──► MinIO (video/file storage)
-        │        ──► BullMQ Workers (email, certificate PDF generation)
-        ▼
-   Stripe (payments)  ·  Mailhog (local email testing)
-```
+![Architecture Diagram](architecture/architecture-diagram.svg)
 
 Every API response follows a consistent envelope:
 
@@ -161,10 +146,17 @@ The backend follows a **feature-based (vertical slice)** structure rather than a
 
 ---
 
+## Entity Relationship Diagram
+
+![ERD](architecture/erd.svg)
+
+A simplified view of the schema — the full model definitions (20+ tables including soft-delete fields, indexes, and constraints) live in [`apps/backend/prisma/schema.prisma`](apps/backend/prisma/schema.prisma).
+
+---
+
 ## Getting Started
 
 ### Prerequisites
-
 - Node.js ≥ 20
 - pnpm ≥ 10
 - Docker (for Postgres, Redis, MinIO, Mailhog)
@@ -201,12 +193,12 @@ echo 'NEXT_PUBLIC_API_URL="http://localhost:5000/api"' > .env.local
 pnpm dev
 ```
 
-| Service                | URL                                                 |
-| ---------------------- | --------------------------------------------------- |
-| Frontend               | http://localhost:3000                               |
-| Backend API            | http://localhost:5000                               |
-| Mailhog (local emails) | http://localhost:8025                               |
-| MinIO Console          | http://localhost:9001 (`minioadmin` / `minioadmin`) |
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Backend API | http://localhost:5000 |
+| Mailhog (local emails) | http://localhost:8025 |
+| MinIO Console | http://localhost:9001 (`minioadmin` / `minioadmin`) |
 
 ---
 
@@ -214,9 +206,9 @@ pnpm dev
 
 Seeded automatically via `pnpm prisma:seed` — all accounts share the same password:
 
-| Role    | Email             | Password     |
-| ------- | ----------------- | ------------ |
-| Admin   | admin@lms.local   | Password123! |
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@lms.local | Password123! |
 | Teacher | teacher@lms.local | Password123! |
 | Student | student@lms.local | Password123! |
 
@@ -226,19 +218,19 @@ Seeded automatically via `pnpm prisma:seed` — all accounts share the same pass
 
 All routes are documented inline within each feature module under `apps/backend/src/modules/*/*.routes.ts`. Key route groups:
 
-| Base path           | Purpose                                                              |
-| ------------------- | -------------------------------------------------------------------- |
-| `/api/auth`         | Register, login, refresh, logout, email verification, password reset |
-| `/api/courses`      | Course, module, and lesson CRUD + video upload                       |
-| `/api/enrollments`  | Enrollment, progress tracking, course roster                         |
-| `/api/quizzes`      | Quiz builder, attempts, auto-grading                                 |
-| `/api/assignments`  | Assignment creation, submission, grading                             |
-| `/api/classes`      | Live class scheduling and attendance                                 |
-| `/api/certificates` | Certificate issuance and public verification                         |
-| `/api/payments`     | Stripe checkout, coupons                                             |
-| `/api/discussions`  | Course Q&A threads and replies                                       |
-| `/api/admin`        | User management and platform analytics                               |
-| `/api/audit-logs`   | Platform-wide audit trail                                            |
+| Base path | Purpose |
+|---|---|
+| `/api/auth` | Register, login, refresh, logout, email verification, password reset |
+| `/api/courses` | Course, module, and lesson CRUD + video upload |
+| `/api/enrollments` | Enrollment, progress tracking, course roster |
+| `/api/quizzes` | Quiz builder, attempts, auto-grading |
+| `/api/assignments` | Assignment creation, submission, grading |
+| `/api/classes` | Live class scheduling and attendance |
+| `/api/certificates` | Certificate issuance and public verification |
+| `/api/payments` | Stripe checkout, coupons |
+| `/api/discussions` | Course Q&A threads and replies |
+| `/api/admin` | User management and platform analytics |
+| `/api/audit-logs` | Platform-wide audit trail |
 
 ---
 
@@ -271,7 +263,7 @@ This is primarily a personal portfolio project, but issues and pull requests are
 
 ## License
 
-Released under the LICENSE.
+Released under the [MIT License](LICENSE).
 
 ---
 
